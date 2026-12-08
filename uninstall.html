@@ -39,7 +39,8 @@ textarea{width:100%;min-height:84px;resize:vertical;border-radius:12px;border:1p
 <textarea id="note" maxlength="500"></textarea>
 <div class="hp" aria-hidden="true"><input id="hp" tabindex="-1" autocomplete="off"></div>
 <div class="row"><button class="send" id="send" type="submit" disabled></button><span class="small" id="err"></span></div>
-<p class="small" id="what" style="margin-top:18px"></p>
+<p class="small" id="ctx" style="margin-top:18px"></p>
+<p class="small" id="what"></p>
 <p class="small" id="mail"></p>
 </form>
 <div class="done" id="done"><b id="th"></b><span id="th2"></span></div>
@@ -53,25 +54,33 @@ var T={
  en:{h:'Sorry to see Candlepage go',lead:'What went wrong? One tap is enough, and it helps make Candlepage better for the next person.',
   r:['Colours looked wrong','A PDF did not open','Too slow or heavy','Missing a feature','I do not need it any more','Something else'],
   noteL:'Anything else? (optional)',send:'Send',
-  what:'What is sent: the reason you tap, what you type above, the Candlepage version and this page’s language. No name, no email, no ID. Please don’t type personal details.',
+  what:'What is sent: the reason you tap, what you type above, the line above (if shown), the Candlepage version and this page’s language. No name, no email, no ID. Please don’t type personal details.',
   mail:'Prefer to write? <a href="mailto:ben.meitav.work@gmail.com">ben.meitav.work@gmail.com</a>',
   th:'Thank you.',th2:'Your answer was sent. It really helps.',err:'Could not send. Please try again.'},
  he:{h:'חבל שהלכת',lead:'מה לא עבד? מספיקה לחיצה אחת, וזה עוזר לשפר את Candlepage למי שיבוא אחריך.',
   r:['הצבעים נראו לא נכון','קובץ PDF לא נפתח','איטי או כבד','חסרה לי תכונה','כבר לא צריך את זה','משהו אחר'],
   noteL:'רוצה להוסיף משהו? (לא חובה)',send:'שליחה',
-  what:'מה נשלח: הסיבה שבחרת, מה שכתבת למעלה, גרסת Candlepage ושפת הדף. בלי שם, בלי מייל ובלי מזהה. בבקשה לא לכתוב פרטים אישיים.',
+  what:'מה נשלח: הסיבה שבחרת, מה שכתבת למעלה, השורה שמעל (אם מופיעה), גרסת Candlepage ושפת הדף. בלי שם, בלי מייל ובלי מזהה. בבקשה לא לכתוב פרטים אישיים.',
   mail:'מעדיפים לכתוב? <a href="mailto:ben.meitav.work@gmail.com">ben.meitav.work@gmail.com</a>',
   th:'תודה.',th2:'התשובה נשלחה. זה באמת עוזר.',err:'השליחה לא הצליחה. אפשר לנסות שוב.'}}[L];
 var $=function(i){return document.getElementById(i)};
 $('h').textContent=T.h;$('lead').textContent=T.lead;$('noteL').textContent=T.noteL;$('send').textContent=T.send;
 $('what').textContent=T.what;$('mail').innerHTML=T.mail;$('th').textContent=T.th;$('th2').textContent=T.th2;
 var ver=(location.search.match(/[?&]v=([\d.]{1,20})/)||[])[1]||'';
+var Q=function(k,re){var m=new RegExp('[?&]'+k+'=([^&#]*)').exec(location.search);var v=m?decodeURIComponent(m[1]):'';return re.test(v)?v:undefined};
+var C={a:Q('a',/^(0|1-7|8-30|30\+)$/),n:Q('n',/^(0|1-3|4-20|20\+)$/),p:Q('p',/^[a-z-]{1,20}(\.[a-z0-9-]{1,32})?$/),pd:Q('pd',/^(0|1|2-7|8\+)$/)};
+var X={en:{a:{'0':'installed less than a day','1-7':'installed 1\u20137 days','8-30':'installed 8\u201330 days','30+':'installed over a month'},n:{'0':'no PDFs opened','1-3':'1\u20133 PDFs opened','4-20':'4\u201320 PDFs opened','20+':'more than 20 PDFs opened'},
+  k:{'load-failed':'a PDF could not be opened','pages-not-drawn':'pages did not draw','frame-skipped':'a PDF on a website was skipped','colours':'a colour problem','bug':'a bug report'},pd:{'0':'today','1':'yesterday','2-7':'this week','8+':'over a week before'},last:'last problem',lead:'Also sent: '},
+ he:{a:{'0':'מותקן פחות מיום','1-7':'מותקן 1\u20137 ימים','8-30':'מותקן 8\u201330 ימים','30+':'מותקן יותר מחודש'},n:{'0':'לא נפתחו קובצי PDF','1-3':'נפתחו 1\u20133 קובצי PDF','4-20':'נפתחו 4\u201320 קובצי PDF','20+':'נפתחו יותר מ-20 קובצי PDF'},
+  k:{'load-failed':'קובץ PDF לא נפתח','pages-not-drawn':'עמודים לא הוצגו','frame-skipped':'קובץ PDF באתר דולג','colours':'בעיה בצבעים','bug':'דיווח על באג'},pd:{'0':'היום','1':'אתמול','2-7':'השבוע','8+':'לפני יותר משבוע'},last:'הבעיה האחרונה',lead:'נשלח גם: '}}[L];
+var parts=[];C.a&&parts.push(X.a[C.a]);C.n&&parts.push(X.n[C.n]);if(C.p){var k=X.k[C.p.split('.')[0]];k?parts.push(X.last+': '+k+(C.pd?' ('+X.pd[C.pd]+')':'')):C.p=C.pd=undefined}
+parts.length&&(document.getElementById('ctx').textContent=X.lead+parts.join(', ')+'.');
 var chosen=-1,box=$('opts');
 T.r.forEach(function(t,i){var b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed','false');
  b.onclick=function(){chosen=i;[].forEach.call(box.children,function(x){x.setAttribute('aria-pressed',String(x===b))});$('send').disabled=false};box.appendChild(b)});
 $('f').onsubmit=function(e){e.preventDefault();if(chosen<0)return;$('send').disabled=true;$('err').textContent='';
  fetch('https://pdf-reports.candlepage.workers.dev/goodbye',{method:'POST',headers:{'content-type':'text/plain'},
-  body:JSON.stringify({v:1,r:chosen,ver:ver,lang:L,note:$('note').value.slice(0,500),hp:$('hp').value})})
+  body:JSON.stringify({v:1,r:chosen,ver:ver,lang:L,note:$('note').value.slice(0,500),hp:$('hp').value,a:C.a,n:C.n,p:C.p,pd:C.pd})})
  .then(function(r){if(!r.ok&&r.status!==429)throw 0;$('f').style.display='none';$('lead').style.display='none';$('done').style.display='block'})
  .catch(function(){$('send').disabled=false;$('err').textContent=T.err})};
 })();
