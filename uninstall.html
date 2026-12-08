@@ -1,18 +1,80 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Candlepage</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<body style="font:16px/1.6 system-ui;max-width:560px;margin:40px auto;padding:0 16px;background:#17171c;color:#eee">
-<style>a.r{display:block;margin:8px 0;padding:12px 14px;border-radius:10px;background:#26262e;color:#fff;text-decoration:none}a.r:hover{background:#33333d}h1{font-size:22px}small{color:#aaa}</style>
-<div id="en"><h1>Sorry to see Candlepage go</h1>
-<p>What went wrong? One tap opens a short email you can send (or skip it, nothing is sent from this page).</p>
-<div class="list" data-l="en"></div></div>
-<hr style="border-color:#333;margin:28px 0">
-<div id="he" dir="rtl"><h1>חבל שהלכת</h1>
-<p>מה לא עבד? לחיצה אחת פותחת מייל קצר שאפשר לשלוח (או לדלג, שום דבר לא נשלח מהדף הזה).</p>
-<div class="list" data-l="he"></div></div>
-<p><small>This page collects nothing. / הדף הזה לא אוסף שום מידע.</small></p>
+<meta name="robots" content="noindex">
+<title>Candlepage</title>
+<style>
+:root{--bg:#17171c;--card:#22222a;--card2:#2c2c36;--fg:#f1efe9;--muted:#a9a6a0;--amber:#f2a73b;--line:#34343f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,"Segoe UI",Heebo,Arial,sans-serif;padding:40px 16px}
+main{max-width:540px;margin:0 auto}
+h1{font-size:23px;margin:0 0 6px}
+p{color:var(--muted);margin:0 0 18px}
+.opts{display:grid;gap:8px;margin:0 0 16px}
+.opts button{all:unset;cursor:pointer;display:block;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--fg)}
+.opts button:hover{background:var(--card2)}
+.opts button[aria-pressed=true]{border-color:var(--amber);background:#2f2618}
+.opts button:focus-visible,textarea:focus-visible,.send:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--muted);margin:0 0 6px}
+textarea{width:100%;min-height:84px;resize:vertical;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;padding:10px 12px}
+.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
+.send{all:unset;cursor:pointer;background:var(--amber);color:#1a1206;font-weight:650;padding:11px 20px;border-radius:12px}
+.send[disabled]{opacity:.45;cursor:default}
+.small{font-size:13px;color:var(--muted)}
+.small a{color:var(--muted)}
+.done{display:none;padding:18px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.done b{display:block;font-size:18px;margin-bottom:4px}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1 id="h"></h1>
+<p id="lead"></p>
+<form id="f">
+<div class="opts" id="opts" role="group"></div>
+<label for="note" id="noteL"></label>
+<textarea id="note" maxlength="500"></textarea>
+<div class="hp" aria-hidden="true"><input id="hp" tabindex="-1" autocomplete="off"></div>
+<div class="row"><button class="send" id="send" type="submit" disabled></button><span class="small" id="err"></span></div>
+<p class="small" id="what" style="margin-top:18px"></p>
+<p class="small" id="mail"></p>
+</form>
+<div class="done" id="done"><b id="th"></b><span id="th2"></span></div>
+</main>
 <script>
-var T={en:['Colours looked wrong','A PDF did not open','Too slow or heavy','Missing a feature','I do not need it any more','Something else'],he:['הצבעים נראו לא נכון','קובץ PDF לא נפתח','איטי או כבד','חסרה לי תכונה','כבר לא צריך','משהו אחר']};
-var v=(location.search.match(/v=([\d.]+)/)||[])[1]||'';
-document.querySelectorAll('.list').forEach(function(box){var l=box.dataset.l;T[l].forEach(function(t,i){var a=document.createElement('a');a.className='r';a.textContent=t;a.href='mailto:ben.meitav.work@gmail.com?subject='+encodeURIComponent('Candlepage uninstall '+v+': '+T.en[i])+'&body='+encodeURIComponent((l==='he'?'אשמח לפרט: ':'More details (optional): ')+'\n');box.appendChild(a)})});
-if(!/^he|^iw/i.test(navigator.language||'')){document.getElementById('he').style.display='none';document.querySelector('hr').style.display='none'}else{document.getElementById('en').style.display='none';document.querySelector('hr').style.display='none'}
-</script></body></html>
+(function(){
+var he=/^(he|iw)/i.test(navigator.language||'');
+var L=he?'he':'en';
+if(he){document.documentElement.lang='he';document.documentElement.dir='rtl'}
+var T={
+ en:{h:'Sorry to see Candlepage go',lead:'What went wrong? One tap is enough, and it helps make Candlepage better for the next person.',
+  r:['Colours looked wrong','A PDF did not open','Too slow or heavy','Missing a feature','I do not need it any more','Something else'],
+  noteL:'Anything else? (optional)',send:'Send',
+  what:'What is sent: the reason you tap, what you type above, the Candlepage version and this page’s language. No name, no email, no ID. Please don’t type personal details.',
+  mail:'Prefer to write? <a href="mailto:ben.meitav.work@gmail.com">ben.meitav.work@gmail.com</a>',
+  th:'Thank you.',th2:'Your answer was sent. It really helps.',err:'Could not send. Please try again.'},
+ he:{h:'חבל שהלכת',lead:'מה לא עבד? מספיקה לחיצה אחת, וזה עוזר לשפר את Candlepage למי שיבוא אחריך.',
+  r:['הצבעים נראו לא נכון','קובץ PDF לא נפתח','איטי או כבד','חסרה לי תכונה','כבר לא צריך את זה','משהו אחר'],
+  noteL:'רוצה להוסיף משהו? (לא חובה)',send:'שליחה',
+  what:'מה נשלח: הסיבה שבחרת, מה שכתבת למעלה, גרסת Candlepage ושפת הדף. בלי שם, בלי מייל ובלי מזהה. בבקשה לא לכתוב פרטים אישיים.',
+  mail:'מעדיפים לכתוב? <a href="mailto:ben.meitav.work@gmail.com">ben.meitav.work@gmail.com</a>',
+  th:'תודה.',th2:'התשובה נשלחה. זה באמת עוזר.',err:'השליחה לא הצליחה. אפשר לנסות שוב.'}}[L];
+var $=function(i){return document.getElementById(i)};
+$('h').textContent=T.h;$('lead').textContent=T.lead;$('noteL').textContent=T.noteL;$('send').textContent=T.send;
+$('what').textContent=T.what;$('mail').innerHTML=T.mail;$('th').textContent=T.th;$('th2').textContent=T.th2;
+var ver=(location.search.match(/[?&]v=([\d.]{1,20})/)||[])[1]||'';
+var chosen=-1,box=$('opts');
+T.r.forEach(function(t,i){var b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed','false');
+ b.onclick=function(){chosen=i;[].forEach.call(box.children,function(x){x.setAttribute('aria-pressed',String(x===b))});$('send').disabled=false};box.appendChild(b)});
+$('f').onsubmit=function(e){e.preventDefault();if(chosen<0)return;$('send').disabled=true;$('err').textContent='';
+ fetch('https://pdf-reports.candlepage.workers.dev/goodbye',{method:'POST',headers:{'content-type':'text/plain'},
+  body:JSON.stringify({v:1,r:chosen,ver:ver,lang:L,note:$('note').value.slice(0,500),hp:$('hp').value})})
+ .then(function(r){if(!r.ok&&r.status!==429)throw 0;$('f').style.display='none';$('lead').style.display='none';$('done').style.display='block'})
+ .catch(function(){$('send').disabled=false;$('err').textContent=T.err})};
+})();
+</script>
+</body>
+</html>
