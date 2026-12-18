@@ -26,6 +26,14 @@ textarea{width:100%;min-height:84px;resize:vertical;border-radius:12px;border:1p
 .small a{color:var(--muted)}
 .done{display:none;padding:18px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .done b{display:block;font-size:18px;margin-bottom:4px}
+.where{display:none;margin:-4px 0 16px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.where.on{display:block}
+.where b{display:block;font-size:14px;font-weight:600;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{all:unset;cursor:pointer;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card2);font-size:14px}
+.chips button[aria-pressed=true]{border-color:var(--amber);background:#2f2618}
+.chips button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.tip{font-size:13.5px;color:var(--fg);margin:10px 0 0}
 .hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 </head>
@@ -35,6 +43,7 @@ textarea{width:100%;min-height:84px;resize:vertical;border-radius:12px;border:1p
 <p id="lead"></p>
 <form id="f">
 <div class="opts" id="opts" role="group"></div>
+<div class="where" id="where"><b id="whereL"></b><div class="chips" id="chips" role="group"></div><p class="tip" id="tip" hidden></p></div>
 <label for="note" id="noteL"></label>
 <textarea id="note" maxlength="500"></textarea>
 <div class="hp" aria-hidden="true"><input id="hp" tabindex="-1" autocomplete="off"></div>
@@ -53,14 +62,18 @@ if(he){document.documentElement.lang='he';document.documentElement.dir='rtl'}
 var T={
  en:{h:'Sorry to see Candlepage go',lead:'What went wrong? One tap is enough, and it helps make Candlepage better for the next person.',
   r:['Colours looked wrong','A PDF did not open','Too slow or heavy','Missing a feature','I do not need it any more','Something else'],
+  whereL:'Which kind of PDF was it? (optional)',w:['On a course or school site','On another website','A scan or photographed pages','A file on my computer','An email attachment','Not sure'],
+  tip:'Tip for next time: Chrome keeps extensions away from PDFs saved on your computer until you turn on “Allow access to file URLs” for the extension. It was off here.',
   noteL:'Anything else? (optional)',send:'Send',
-  what:'What is sent: the reason you tap, what you type above, the line above (if shown), the Candlepage version and this page’s language. No name, no email, no ID. Please don’t type personal details.',
+  what:'What is sent: the reason you tap, the kind of PDF if you pick one, what you type above, the line above (if shown), the Candlepage version and this page’s language. No name, no email, no ID. Please don’t type personal details.',
   mail:'Prefer to write? <a href="mailto:ben.meitav.work@gmail.com">ben.meitav.work@gmail.com</a>',
   th:'Thank you.',th2:'Your answer was sent. It really helps.',err:'Could not send. Please try again.'},
  he:{h:'חבל שהלכת',lead:'מה לא עבד? מספיקה לחיצה אחת, וזה עוזר לשפר את Candlepage למי שיבוא אחריך.',
   r:['הצבעים נראו לא נכון','קובץ PDF לא נפתח','איטי או כבד','חסרה לי תכונה','כבר לא צריך את זה','משהו אחר'],
+  whereL:'איזה סוג PDF זה היה? (לא חובה)',w:['באתר של קורס או בית ספר','באתר אחר','סריקה או עמודים מצולמים','קובץ במחשב שלי','קובץ מצורף למייל','לא בטוח/ה'],
+  tip:'טיפ לפעם הבאה: Chrome לא נותן לתוספים לפתוח קובצי PDF שנשמרו במחשב עד שמפעילים לתוסף את "התרת גישה לכתובות URL של קבצים". זה היה כבוי כאן.',
   noteL:'רוצה להוסיף משהו? (לא חובה)',send:'שליחה',
-  what:'מה נשלח: הסיבה שבחרת, מה שכתבת למעלה, השורה שמעל (אם מופיעה), גרסת Candlepage ושפת הדף. בלי שם, בלי מייל ובלי מזהה. בבקשה לא לכתוב פרטים אישיים.',
+  what:'מה נשלח: הסיבה שבחרת, סוג ה-PDF אם בחרת, מה שכתבת למעלה, השורה שמעל (אם מופיעה), גרסת Candlepage ושפת הדף. בלי שם, בלי מייל ובלי מזהה. בבקשה לא לכתוב פרטים אישיים.',
   mail:'מעדיפים לכתוב? <a href="mailto:ben.meitav.work@gmail.com">ben.meitav.work@gmail.com</a>',
   th:'תודה.',th2:'התשובה נשלחה. זה באמת עוזר.',err:'השליחה לא הצליחה. אפשר לנסות שוב.'}}[L];
 var $=function(i){return document.getElementById(i)};
@@ -68,19 +81,27 @@ $('h').textContent=T.h;$('lead').textContent=T.lead;$('noteL').textContent=T.not
 $('what').textContent=T.what;$('mail').innerHTML=T.mail;$('th').textContent=T.th;$('th2').textContent=T.th2;
 var ver=(location.search.match(/[?&]v=([\d.]{1,20})/)||[])[1]||'';
 var Q=function(k,re){var m=new RegExp('[?&]'+k+'=([^&#]*)').exec(location.search);var v=m?decodeURIComponent(m[1]):'';return re.test(v)?v:undefined};
-var C={a:Q('a',/^(0|1-7|8-30|30\+)$/),n:Q('n',/^(0|1-3|4-20|20\+)$/),p:Q('p',/^[a-z-]{1,20}(\.[a-z0-9-]{1,32})?$/),pd:Q('pd',/^(0|1|2-7|8\+)$/)};
+var C={f:Q('f',/^[01]$/),a:Q('a',/^(0|1-7|8-30|30\+)$/),n:Q('n',/^(0|1-3|4-20|20\+)$/),p:Q('p',/^[a-z-]{1,20}(\.[a-z0-9-]{1,32})?$/),pd:Q('pd',/^(0|1|2-7|8\+)$/)};
 var X={en:{a:{'0':'installed less than a day','1-7':'installed 1\u20137 days','8-30':'installed 8\u201330 days','30+':'installed over a month'},n:{'0':'no PDFs opened','1-3':'1\u20133 PDFs opened','4-20':'4\u201320 PDFs opened','20+':'more than 20 PDFs opened'},
+  f:{'0':'opening PDFs saved on the computer was off','1':'opening PDFs saved on the computer was on'},
   k:{'load-failed':'a PDF could not be opened','pages-not-drawn':'pages did not draw','frame-skipped':'a PDF on a website was skipped','colours':'a colour problem','bug':'a bug report'},pd:{'0':'today','1':'yesterday','2-7':'this week','8+':'over a week before'},last:'last problem',lead:'Also sent: '},
  he:{a:{'0':'מותקן פחות מיום','1-7':'מותקן 1\u20137 ימים','8-30':'מותקן 8\u201330 ימים','30+':'מותקן יותר מחודש'},n:{'0':'לא נפתחו קובצי PDF','1-3':'נפתחו 1\u20133 קובצי PDF','4-20':'נפתחו 4\u201320 קובצי PDF','20+':'נפתחו יותר מ-20 קובצי PDF'},
+  f:{'0':'פתיחת קובצי PDF מהמחשב הייתה כבויה','1':'פתיחת קובצי PDF מהמחשב הייתה מופעלת'},
   k:{'load-failed':'קובץ PDF לא נפתח','pages-not-drawn':'עמודים לא הוצגו','frame-skipped':'קובץ PDF באתר דולג','colours':'בעיה בצבעים','bug':'דיווח על באג'},pd:{'0':'היום','1':'אתמול','2-7':'השבוע','8+':'לפני יותר משבוע'},last:'הבעיה האחרונה',lead:'נשלח גם: '}}[L];
-var parts=[];C.a&&parts.push(X.a[C.a]);C.n&&parts.push(X.n[C.n]);if(C.p){var k=X.k[C.p.split('.')[0]];k?parts.push(X.last+': '+k+(C.pd?' ('+X.pd[C.pd]+')':'')):C.p=C.pd=undefined}
+var parts=[];C.a&&parts.push(X.a[C.a]);C.n&&parts.push(X.n[C.n]);C.f&&parts.push(X.f[C.f]);if(C.p){var k=X.k[C.p.split('.')[0]];k?parts.push(X.last+': '+k+(C.pd?' ('+X.pd[C.pd]+')':'')):C.p=C.pd=undefined}
 parts.length&&(document.getElementById('ctx').textContent=X.lead+parts.join(', ')+'.');
 var chosen=-1,box=$('opts');
+// after "Colours looked wrong" or "A PDF did not open": which kind of PDF it was, as one optional tap
+var W=['course','web','scan','file','mail','other'],where,wbox=$('chips');$('whereL').textContent=T.whereL;$('tip').textContent=T.tip;
+T.w.forEach(function(t,i){var b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed','false');
+ b.onclick=function(){var on=where!==W[i];where=on?W[i]:undefined;[].forEach.call(wbox.children,function(x){x.setAttribute('aria-pressed',String(on&&x===b))});
+  $('tip').hidden=!(chosen===1&&C.f==='0'&&(where==='file'||where==='mail'))};wbox.appendChild(b)});
+var showWhere=function(){var on=chosen===0||chosen===1;$('where').classList.toggle('on',on);if(!on){where=undefined;[].forEach.call(wbox.children,function(x){x.setAttribute('aria-pressed','false')})}$('tip').hidden=!(on&&chosen===1&&C.f==='0'&&(where==='file'||where==='mail'||C.n==='0'))};
 T.r.forEach(function(t,i){var b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed','false');
- b.onclick=function(){chosen=i;[].forEach.call(box.children,function(x){x.setAttribute('aria-pressed',String(x===b))});$('send').disabled=false};box.appendChild(b)});
+ b.onclick=function(){chosen=i;[].forEach.call(box.children,function(x){x.setAttribute('aria-pressed',String(x===b))});$('send').disabled=false;showWhere()};box.appendChild(b)});
 $('f').onsubmit=function(e){e.preventDefault();if(chosen<0)return;$('send').disabled=true;$('err').textContent='';
  fetch('https://pdf-reports.candlepage.workers.dev/goodbye',{method:'POST',headers:{'content-type':'text/plain'},
-  body:JSON.stringify({v:1,r:chosen,ver:ver,lang:L,note:$('note').value.slice(0,500),hp:$('hp').value,a:C.a,n:C.n,p:C.p,pd:C.pd})})
+  body:JSON.stringify({v:1,r:chosen,ver:ver,lang:L,note:$('note').value.slice(0,500),hp:$('hp').value,a:C.a,n:C.n,p:C.p,pd:C.pd,f:C.f,w:where})})
  .then(function(r){if(!r.ok&&r.status!==429)throw 0;$('f').style.display='none';$('lead').style.display='none';$('done').style.display='block'})
  .catch(function(){$('send').disabled=false;$('err').textContent=T.err})};
 })();
